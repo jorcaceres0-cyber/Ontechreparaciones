@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ONTECH — Gestión de Taller y Ventas</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --primary: #0f3d7a;
+      --primary-light: #1d5bbf;
+      --accent: #0ea5e9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --info: #0284c7;
+      --info-bg: #e0f2fe;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+
+    /* PIN LOCK SCREEN */
+    #pin-screen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #0b2954 0%, #164e9c 100%);
+      display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+    }
+    .pin-card {
+      background: #fff; border-radius: 20px; padding: 32px 26px; width: 100%; max-width: 360px;
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .pin-logo { font-size: 28px; font-weight: 900; letter-spacing: 1px; color: var(--primary); margin-bottom: 4px; }
+    .pin-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+    .pin-input {
+      width: 100%; font-size: 26px; letter-spacing: 10px; text-align: center; padding: 12px;
+      border: 2px solid var(--border); border-radius: 12px; outline: none; margin-bottom: 14px; font-weight: 700;
+    }
+    .pin-input:focus { border-color: var(--primary-light); }
+    .pin-error { color: var(--danger); font-size: 13px; min-height: 18px; margin-bottom: 10px; }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: #fff; padding: 16px 20px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 4px 14px rgba(15, 61, 122, 0.22);
+    }
+    .header-inner { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 22px; font-weight: 900; letter-spacing: 0.8px; }
+    .sync-badge {
+      font-size: 11px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.16);
+      display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+    }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+    .sync-dot.offline { background: #f87171; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* BUTTONS */
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 15px; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-white { background: #fff; color: var(--primary); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    /* CONTAINER & STATS */
+    .container { max-width: 1180px; margin: 20px auto; padding: 0 16px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-value { font-size: 24px; font-weight: 800; margin-top: 4px; color: var(--text); }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .stat-green .stat-value { color: var(--success); }
+    .stat-amber .stat-value { color: var(--warning); }
+    .stat-blue .stat-value { color: var(--primary-light); }
+
+    /* NAVIGATION TABS */
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer;
+      white-space: nowrap; transition: all 0.15s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-badge {
+      background: rgba(0,0,0,0.12); padding: 2px 7px; border-radius: 999px; font-size: 11px; margin-left: 4px;
+    }
+    .tab-btn.active .tab-badge { background: rgba(255,255,255,0.22); }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* FILTER BAR */
+    .toolbar {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center;
+      justify-content: space-between;
+    }
+    .search-box {
+      flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 14px; outline: none;
+    }
+    .search-box:focus { border-color: var(--primary-light); }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); cursor: pointer;
+    }
+    .pill.active { background: var(--primary-light); color: #fff; border-color: var(--primary-light); }
+
+    /* REPAIR CARDS */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .repair-card {
+      background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+      border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      position: relative;
+    }
+    .repair-card.status-listo { border-left: 5px solid var(--success); }
+    .repair-card.status-taller { border-left: 5px solid var(--info); }
+    .repair-card.status-repuesto { border-left: 5px solid var(--warning); }
+    .repair-card.status-entregado { border-left: 5px solid #94a3b8; opacity: 0.88; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .device-title { font-size: 17px; font-weight: 800; color: var(--text); }
+    .work-tag {
+      display: inline-block; background: var(--info-bg); color: var(--info); font-weight: 700;
+      font-size: 12px; padding: 3px 9px; border-radius: 6px; margin-top: 4px;
+    }
+    .badge {
+      font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; text-transform: uppercase;
+    }
+    .badge-listo { background: var(--success-bg); color: var(--success); }
+    .badge-taller { background: var(--info-bg); color: var(--info); }
+    .badge-repuesto { background: var(--warning-bg); color: var(--warning); }
+    .badge-entregado { background: #e2e8f0; color: #475569; }
+    .badge-pagado { background: var(--success-bg); color: var(--success); }
+    .badge-senado { background: var(--warning-bg); color: var(--warning); }
+    .badge-pendiente { background: var(--danger-bg); color: var(--danger); }
+
+    .client-row {
+      background: var(--surface-2); padding: 10px; border-radius: 10px; font-size: 13px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; }
+    .meta-chip {
+      background: #f1f5f9; color: #334155; padding: 3px 8px; border-radius: 6px; font-weight: 600;
+    }
+    .money-box {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f8fafc;
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center;
+    }
+    .money-item span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+    .money-item strong { font-size: 13.5px; font-weight: 800; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
+
+    /* PANEL / TABLE */
+    .panel {
+      background: var(--surface); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+      border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .panel-title { font-size: 17px; font-weight: 800; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .table-wrap { overflow-x: auto; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none;
+      align-items: center; justify-content: center; z-index: 1000; padding: 14px; overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 18px; width: 100%; max-width: 680px;
+      max-height: 92vh; overflow-y: auto; padding: 22px; box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .modal-title { font-size: 18px; font-weight: 800; }
+    .close-btn { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--muted); line-height: 1; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 700; color: #334155; }
+    input, select, textarea {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
+      background: #fff; color: var(--text); outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary-light); }
+
+    .calc-preview {
+      background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+      border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      margin: 12px 0;
+    }
+    .calc-preview div strong { font-size: 18px; color: var(--success); }
+
+    .check-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .check-pill {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2);
+      border: 1px solid var(--border); padding: 7px 11px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    }
+
+    /* RECEIPT / COMPROBANTE PARA FOTO */
+    .receipt-wrapper {
+      background: #1e293b; padding: 18px; border-radius: 14px; display: flex; flex-direction: column; align-items: center;
+    }
+    .receipt-paper {
+      background: #ffffff; color: #0f172a; width: 100%; max-width: 390px; border-radius: 12px;
+      padding: 22px 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); border-top: 8px solid var(--primary);
+    }
+    .rcp-head { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 12px; }
+    .rcp-brand { font-size: 24px; font-weight: 900; letter-spacing: 1.5px; color: var(--primary); }
+    .rcp-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+    .rcp-order { font-size: 11px; font-weight: 800; background: #f1f5f9; display: inline-block; padding: 3px 10px; border-radius: 999px; margin-top: 6px; }
+    .rcp-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; gap: 10px; }
+    .rcp-row span:first-child { color: #64748b; font-weight: 600; }
+    .rcp-row span:last-child { font-weight: 700; text-align: right; }
+    .rcp-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin: 10px 0; font-size: 12.5px;
+    }
+    .rcp-total {
+      border-top: 2px dashed #cbd5e1; margin-top: 10px; padding-top: 10px;
+    }
+    .rcp-big { font-size: 18px; font-weight: 900; color: var(--primary); }
+    .rcp-warranty {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #475569; text-align: center; line-height: 1.4;
+    }
+
+    @media (max-width: 600px) {
+      .header-inner { flex-direction: column; align-items: stretch; }
+      .header-actions { justify-content: space-between; }
+      .money-box { grid-template-columns: 1fr 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA PIN -->
+  <div id="pin-screen">
+    <div class="pin-card">
+      <div class="pin-logo">ONTECH</div>
+      <div class="pin-sub">Gestión Interna • Taller & Ventas</div>
+      <input type="password" id="pin-input" class="pin-input" maxlength="8" inputmode="numeric" placeholder="••••" autofocus />
+      <div id="pin-error" class="pin-error"></div>
+      <button class="btn btn-primary btn-block" onclick="checkPin()">Ingresar al Sistema</button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1 id="hdr-brand-name">ONTECH</h1>
+        <span class="sync-badge"><span id="sync-dot" class="sync-dot"></span><span id="sync-text">Conectando...</span></span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-white" onclick="openRepairModal()">+ Nueva Reparación</button>
+        <button class="btn btn-accent" onclick="openSaleModal()">+ Venta Rápida</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- RESUMEN DE CAJA -->
+    <section class="stats-grid">
+      <div class="stat-card stat-green">
+        <div class="stat-label">Ganancia Neta Real</div>
+        <div class="stat-value" id="stat-profit">$0</div>
+        <div class="stat-sub" id="stat-profit-sub">Tu mano de obra y tiempo limpio</div>
+      </div>
+      <div class="stat-card stat-blue">
+        <div class="stat-label">Total Cobrado</div>
+        <div class="stat-value" id="stat-collected">$0</div>
+        <div class="stat-sub" id="stat-invested">Invertido en repuestos: $0</div>
+      </div>
+      <div class="stat-card stat-amber">
+        <div class="stat-label">Por Cobrar (Saldos)</div>
+        <div class="stat-value" id="stat-pending">$0</div>
+        <div class="stat-sub" id="stat-ready-count">0 listos para entregar</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">En Taller / Pendientes</div>
+        <div class="stat-value" id="stat-active">0</div>
+        <div class="stat-sub" id="stat-parts-count">0 repuestos por comprar</div>
+      </div>
+    </section>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="repairs" onclick="switchTab('repairs')">Teléfonos a Reparar <span class="tab-badge" id="badge-repairs">0</span></button>
+      <button class="tab-btn" data-tab="parts" onclick="switchTab('parts')">Repuestos a Comprar <span class="tab-badge" id="badge-parts">0</span></button>
+      <button class="tab-btn" data-tab="sales" onclick="switchTab('sales')">Ventas Rápidas <span class="tab-badge" id="badge-sales">0</span></button>
+      <button class="tab-btn" data-tab="pricelist" onclick="switchTab('pricelist')">Lista de Precios</button>
+      <button class="tab-btn" data-tab="rules" onclick="switchTab('rules')">Reglas de Ganancia</button>
+      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">Ajustes y Comprobante</button>
+    </nav>
+
+    <!-- SECCIÓN 1: TELÉFONOS A REPARAR -->
+    <section id="tab-repairs" class="section active">
+      <div class="toolbar">
+        <input type="text" id="search-repairs" class="search-box" placeholder="Buscar por cliente, teléfono, modelo o arreglo..." oninput="renderRepairs()" />
+        <div class="filter-pills">
+          <button class="pill active" data-filter="activos" onclick="setRepairFilter('activos', this)">Activos</button>
+          <button class="pill" data-filter="Listo para entregar" onclick="setRepairFilter('Listo para entregar', this)">Listos</button>
+          <button class="pill" data-filter="En taller" onclick="setRepairFilter('En taller', this)">En Taller</button>
+          <button class="pill" data-filter="Falta repuesto" onclick="setRepairFilter('Falta repuesto', this)">Falta Repuesto</button>
+          <button class="pill" data-filter="Entregado" onclick="setRepairFilter('Entregado', this)">Entregados</button>
+          <button class="pill" data-filter="todos" onclick="setRepairFilter('todos', this)">Todos</button>
+        </div>
+      </div>
+      <div id="repairs-list" class="cards-grid"></div>
+    </section>
+
+    <!-- SECCIÓN 2: REPUESTOS A COMPRAR -->
+    <section id="tab-parts" class="section">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Lista de Repuestos a Comprar (Para salir en bici)</div>
+            <p style="font-size:13px; color:var(--muted);">Se llena automáticamente con los equipos marcados como "Falta repuesto" y podés sumar pedidos extra.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addManualPart()">+ Agregar repuesto suelto</button>
+        </div>
+        <div id="parts-list"></div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: VENTAS RÁPIDAS -->
+    <section id="tab-sales" class="section">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Historial de Ventas de Accesorios y Repuestos</div>
+          <button class="btn btn-primary btn-sm" onclick="openSaleModal()">+ Registrar Venta</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Producto / Detalle</th>
+                <th>Cliente</th>
+                <th>Costo</th>
+                <th>Venta</th>
+                <th>Ganancia</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="sales-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: LISTA DE PRECIOS DE REFERENCIA -->
+    <section id="tab-pricelist" class="section">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Tarifario Rápido por Modelo</div>
+            <p style="font-size:13px; color:var(--muted);">Guardá tus precios frecuentes para responder cotizaciones al instante.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openPriceItemModal()">+ Agregar Precio</button>
+        </div>
+        <input type="text" id="search-prices" class="search-box" style="margin-bottom:12px; width:100%;" placeholder="Buscar modelo (ej. Moto G22, Samsung A12, iPhone 11)..." oninput="renderPriceList()" />
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Modelo</th>
+                <th>Reparación</th>
+                <th>Costo Repuesto</th>
+                <th>Precio al Cliente</th>
+                <th>Tu Ganancia</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="pricelist-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 5: REGLAS DE CÁLCULO EDITABLES -->
+    <section id="tab-rules" class="section">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Reglas Automáticas de Precios y Ganancias</div>
+            <p style="font-size:13px; color:var(--muted);">Editá tus pisos mínimos y el margen fijo que sumás cuando el repuesto supera el costo base. Todo redondeado a miles.</p>
+          </div>
+          <button class="btn btn-success btn-sm" onclick="saveRules()">Guardar Reglas</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Categoría</th>
+                <th>Si costo es menor o igual a ($)</th>
+                <th>Cobrar Piso ($)</th>
+                <th>Si supera base, sumar margen ($)</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 6: AJUSTES GENERALES -->
+    <section id="tab-settings" class="section">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Configuración General y Datos del Comprobante (100% Editable)</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nombre del Local / Marca</label>
+            <input type="text" id="cfg-brand" />
+          </div>
+          <div class="form-group">
+            <label>Subtítulo del Comprobante</label>
+            <input type="text" id="cfg-subtitle" />
+          </div>
+          <div class="form-group">
+            <label>Tu WhatsApp de Contacto (con código país, ej. 549381...)</label>
+            <input type="text" id="cfg-whatsapp" placeholder="Ej: 5493810000000" />
+          </div>
+          <div class="form-group">
+            <label>Zona / Dirección</label>
+            <input type="text" id="cfg-address" placeholder="Ej: San Miguel de Tucumán" />
+          </div>
+          <div class="form-group">
+            <label>Alias / CBU para Transferencias (opcional en ticket)</label>
+            <input type="text" id="cfg-alias" placeholder="Ej: ontech.tuc.mp" />
+          </div>
+          <div class="form-group">
+            <label>Días de Garantía por defecto</label>
+            <input type="number" id="cfg-warranty-days" />
+          </div>
+          <div class="form-group">
+            <label>PIN de Acceso al Sistema</label>
+            <input type="text" id="cfg-pin" maxlength="8" />
+          </div>
+          <div class="form-group full">
+            <label>Texto Legal / Garantía en el Comprobante</label>
+            <textarea id="cfg-warranty-text" rows="2"></textarea>
+          </div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveSettings()">Guardar Configuración</button>
+          <button class="btn btn-ghost" onclick="exportBackup()">Descargar Respaldo JSON</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL REPARACIÓN (CREAR / EDITAR) -->
+  <div id="repair-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="repair-modal-title">Nueva Reparación</div>
+        <button class="close-btn" onclick="closeModal('repair-modal')">&times;</button>
+      </div>
+      <input type="hidden" id="rep-id" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nombre del Cliente *</label>
+          <input type="text" id="rep-client" placeholder="Ej: Lucas Gómez" />
+        </div>
+        <div class="form-group">
+          <label>Teléfono / WhatsApp *</label>
+          <input type="tel" id="rep-phone" placeholder="Ej: 3815123456" />
+        </div>
+        <div class="form-group">
+          <label>Modelo del Teléfono *</label>
+          <input type="text" id="rep-device" placeholder="Ej: Samsung A13 / Moto G22" />
+        </div>
+        <div class="form-group">
+          <label>Categoría de Reparación</label>
+          <select id="rep-category" onchange="autoCalculateRepair()"></select>
+        </div>
+        <div class="form-group full">
+          <label>Detalle del Trabajo a Realizar</label>
+          <input type="text" id="rep-work" placeholder="Ej: Cambio de módulo OLED + templado" />
+        </div>
+        <div class="form-group">
+          <label>Costo del Repuesto ($)</label>
+          <input type="number" id="rep-cost" value="0" min="0" step="500" oninput="autoCalculateRepair()" />
+        </div>
+        <div class="form-group">
+          <label>Precio Final al Cliente ($)</label>
+          <input type="number" id="rep-price" value="0" min="0" step="500" oninput="updateRepairProfitPreview()" />
+        </div>
+      </div>
+
+      <div class="calc-preview">
+        <div>
+          <span style="font-size:12px; color:#475569; display:block;">Tu ganancia neta (Tiempo + Mano de obra):</span>
+          <strong id="rep-profit-display">$0 (0%)</strong>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="autoCalculateRepair()">Recalcular según tabla</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Estado del Equipo</label>
+          <select id="rep-status">
+            <option value="En taller">En taller</option>
+            <option value="Falta repuesto">Falta repuesto</option>
+            <option value="Listo para entregar">Listo para entregar</option>
+            <option value="Entregado">Entregado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estado del Pago</label>
+          <select id="rep-pay-status" onchange="handlePayStatusChange()">
+            <option value="Pendiente">Pendiente (Debe todo)</option>
+            <option value="Señado">Señado</option>
+            <option value="Pagado">Pagado completo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Monto Abonado / Seña ($)</label>
+          <input type="number" id="rep-paid" value="0" min="0" step="500" />
+        </div>
+        <div class="form-group">
+          <label>Bandeja SIM</label>
+          <select id="rep-sim-tray">
+            <option value="Con bandeja SIM">Con bandeja SIM</option>
+            <option value="Sin bandeja SIM">Sin bandeja SIM</option>
+            <option value="Con bandeja + Chip/SD">Con bandeja + Chip/SD</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Fecha y Hora de Ingreso</label>
+          <input type="datetime-local" id="rep-in-time" />
+        </div>
+        <div class="form-group">
+          <label>Horario Estimado de Salida</label>
+          <input type="text" id="rep-out-time" placeholder="Ej: Hoy 19:30 hs / Mañana tarde" />
+        </div>
+        <div class="form-group">
+          <label>¿Ingresó prendido?</label>
+          <select id="rep-power">
+            <option value="Ingresó prendido">Ingresó prendido</option>
+            <option value="Ingresó apagado / pantalla negra">Ingresó apagado / pantalla negra</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>PIN / Patrón de desbloqueo (Privado, no sale en ticket)</label>
+          <input type="text" id="rep-unlock" placeholder="Ej: 1234 o L invertida" />
+        </div>
+        <div class="form-group">
+          <label>Días de Garantía</label>
+          <input type="number" id="rep-warranty" value="30" />
+        </div>
+        <div class="form-group full">
+          <label>Observaciones físicas (visible en el comprobante para foto)</label>
+          <input type="text" id="rep-notes" placeholder="Ej: Tapa trasera trizada, sin funda" />
+        </div>
+      </div>
+
+      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn btn-ghost" onclick="closeModal('repair-modal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveRepair()">Guardar Reparación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VENTA RÁPIDA -->
+  <div id="sale-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:500px;">
+      <div class="modal-header">
+        <div class="modal-title" id="sale-modal-title">Registrar Venta Rápida</div>
+        <button class="close-btn" onclick="closeModal('sale-modal')">&times;</button>
+      </div>
+      <input type="hidden" id="sale-id" />
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Producto / Accesorio / Repuesto vendido *</label>
+          <input type="text" id="sale-item" placeholder="Ej: Cargador Turbo + Cable Tipo C" />
+        </div>
+        <div class="form-group">
+          <label>Cliente</label>
+          <input type="text" id="sale-client" placeholder="Consumidor final / Nombre" />
+        </div>
+        <div class="form-group">
+          <label>Teléfono (opcional)</label>
+          <input type="tel" id="sale-phone" placeholder="381..." />
+        </div>
+        <div class="form-group">
+          <label>Costo ($)</label>
+          <input type="number" id="sale-cost" value="0" min="0" step="100" oninput="updateSalePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Precio de Venta ($)</label>
+          <input type="number" id="sale-price" value="0" min="0" step="100" oninput="updateSalePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Estado de Pago</label>
+          <select id="sale-status">
+            <option value="Pagado">Pagado</option>
+            <option value="Pendiente">Pendiente</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" id="sale-date" />
+        </div>
+      </div>
+      <div class="calc-preview">
+        <div>
+          <span style="font-size:12px; color:#475569; display:block;">Ganancia neta de la venta:</span>
+          <strong id="sale-profit-display">$0</strong>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="apply50PercentSale()">Aplicar +50%</button>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn btn-ghost" onclick="closeModal('sale-modal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveSale()">Guardar Venta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AGREGAR ITEM A LISTA DE PRECIOS -->
+  <div id="priceitem-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <div class="modal-title" id="priceitem-modal-title">Nuevo Precio de Referencia</div>
+        <button class="close-btn" onclick="closeModal('priceitem-modal')">&times;</button>
+      </div>
+      <input type="hidden" id="pi-id" />
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Modelo *</label>
+          <input type="text" id="pi-model" placeholder="Ej: Motorola Moto G22" />
+        </div>
+        <div class="form-group full">
+          <label>Trabajo / Repuesto *</label>
+          <input type="text" id="pi-work" placeholder="Ej: Cambio de Módulo Original" />
+        </div>
+        <div class="form-group">
+          <label>Costo Repuesto ($)</label>
+          <input type="number" id="pi-cost" value="0" />
+        </div>
+        <div class="form-group">
+          <label>Precio Final ($)</label>
+          <input type="number" id="pi-price" value="0" />
+        </div>
+      </div>
+      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn btn-ghost" onclick="closeModal('priceitem-modal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="savePriceItem()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPROBANTE / FACTURA PARA FOTO -->
+  <div id="receipt-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <div class="modal-title">Comprobante para Foto / WhatsApp</div>
+        <button class="close-btn" onclick="closeModal('receipt-modal')">&times;</button>
+      </div>
+      <div class="receipt-wrapper">
+        <div id="receipt-content" class="receipt-paper"></div>
+      </div>
+      <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-success btn-block" id="rcp-wa-btn">Enviar resumen por WhatsApp</button>
+        <button class="btn btn-ghost btn-block" onclick="closeModal('receipt-modal')">Cerrar (Sacá captura arriba para mandar foto)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURACIÓN FIREBASE (ONTECHCOBROS)
+    // ==========================================
+    const DB_BASE_URL = "https://ontechcobros-default-rtdb.firebaseio.com/taller_ontech";
+
+    const DEFAULT_RULES = [
+      { id: "modulo", name: "Módulo / Pantalla", baseMax: 20000, floorPrice: 40000, extraMargin: 20000 },
+      { id: "pin", name: "Pin de Carga", baseMax: 7000, floorPrice: 13000, extraMargin: 7000 },
+      { id: "tapa", name: "Tapa Trasera", baseMax: 5000, floorPrice: 15000, extraMargin: 10000 },
+      { id: "bateria", name: "Batería", baseMax: 13000, floorPrice: 25000, extraMargin: 12000 },
+      { id: "camara", name: "Cámara Delantera / Trasera", baseMax: 13000, floorPrice: 25000, extraMargin: 12000 },
+      { id: "carcasa", name: "Carcasa Completa", baseMax: 13000, floorPrice: 27000, extraMargin: 14000 },
+      { id: "parlante", name: "Parlante / Buzzer", baseMax: 2000, floorPrice: 7000, extraMargin: 5000 },
+      { id: "botones", name: "Botones / Flex", baseMax: 3000, floorPrice: 7000, extraMargin: 5000 },
+      { id: "otro", name: "Bandeja SIM / Otro / Manual", baseMax: 0, floorPrice: 0, extraMargin: 0 }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      brand: "ONTECH",
+      subtitle: "Servicio Técnico Especializado & Repuestos",
+      whatsapp: "",
+      address: "San Miguel de Tucumán",
+      alias: "",
+      warrantyDays: 30,
+      pin: "2009",
+      warrantyText: "Garantía válida por {DIAS} días únicamente sobre la falla del repuesto instalado. No cubre golpes, presión, humedad ni manipulación de terceros."
+    };
+
+    let state = {
+      repairs: {},
+      sales: {},
+      pricelist: {},
+      manualParts: {},
+      rules: [...DEFAULT_RULES],
+      settings: { ...DEFAULT_SETTINGS }
+    };
+
+    let currentRepairFilter = "activos";
+
+    // ==========================================
+    // UTILIDADES Y FORMATO
+    // ==========================================
+    const fmt = (n) => "$" + (Number(n) || 0).toLocaleString("es-AR");
+    const roundThousand = (n) => Math.round((Number(n) || 0) / 1000) * 1000;
+    const uid = () => "id_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+    function setSyncStatus(ok, text) {
+      const dot = document.getElementById("sync-dot");
+      const lbl = document.getElementById("sync-text");
+      dot.className = ok ? "sync-dot" : "sync-dot offline";
+      lbl.textContent = text;
+    }
+
+    // ==========================================
+    // SINCRONIZACIÓN CON FIREBASE REST
+    // ==========================================
+    async function loadFromCloud() {
+      setSyncStatus(true, "Sincronizando...");
+      try {
+        const res = await fetch(`${DB_BASE_URL}.json`);
+        if (!res.ok) throw new Error("Error HTTP " + res.status);
+        const data = await res.json();
+        if (data) {
+          state.repairs = data.repairs || {};
+          state.sales = data.sales || {};
+          state.pricelist = data.pricelist || {};
+          state.manualParts = data.manualParts || {};
+          state.rules = Array.isArray(data.rules) && data.rules.length ? data.rules : [...DEFAULT_RULES];
+          state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+        } else {
+          await saveAllToCloud();
+        }
+        localStorage.setItem("ontech_backup", JSON.stringify(state));
+        setSyncStatus(true, "Nube conectada");
+      } catch (err) {
+        console.error(err);
+        const local = localStorage.getItem("ontech_backup");
+        if (local) state = JSON.parse(local);
+        setSyncStatus(false, "Modo local (sin conexión)");
+      }
+      renderAll();
+    }
+
+    async function saveNode(path, payload) {
+      localStorage.setItem("ontech_backup", JSON.stringify(state));
+      setSyncStatus(true, "Guardando...");
+      try {
+        const res = await fetch(`${DB_BASE_URL}/${path}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("Error al guardar");
+        setSyncStatus(true, "Guardado en nube");
+      } catch (e) {
+        console.error(e);
+        setSyncStatus(false, "Error nube (guardado local)");
+      }
+    }
+
+    async function saveAllToCloud() {
+      await saveNode("", state);
+    }
+
+    // ==========================================
+    // PIN DE SEGURIDAD
+    // ==========================================
+    function checkPin() {
+      const val = document.getElementById("pin-input").value.trim();
+      const validPin = String(state.settings.pin || "2009");
+      if (val === validPin) {
+        document.getElementById("pin-screen").style.display = "none";
+        sessionStorage.setItem("ontech_unlocked", "1");
+      } else {
+        document.getElementById("pin-error").textContent = "PIN incorrecto. Intentá de nuevo.";
+      }
+    }
+
+    document.getElementById("pin-input").addEventListener("keyup", (e) => {
+      if (e.key === "Enter") checkPin();
+    });
+
+    // ==========================================
+    // MOTOR DE CÁLCULO AUTOMÁTICO DE PRECIOS
+    // ==========================================
+    function calculateSuggestedPrice(categoryId, cost) {
+      const c = Number(cost) || 0;
+      const rule = state.rules.find((r) => r.id === categoryId);
+      if (!rule || rule.id === "otro") return c;
+      if (c <= 0) return rule.floorPrice;
+
+      // Caso especial pines entre 7000 y 9000 -> 15000 según tu regla
+      if (rule.id === "pin" && c >= 7000 && c <= 9000) {
+        return 15000;
+      }
+
+      if (c < rule.baseMax) {
+        return roundThousand(rule.floorPrice);
+      } else {
+        return roundThousand(c + Number(rule.extraMargin));
+      }
+    }
+
+    function autoCalculateRepair() {
+      const cat = document.getElementById("rep-category").value;
+      const cost = Number(document.getElementById("rep-cost").value) || 0;
+      const suggested = calculateSuggestedPrice(cat, cost);
+      document.getElementById("rep-price").value = suggested;
+      updateRepairProfitPreview();
+    }
+
+    function updateRepairProfitPreview() {
+      const cost = Number(document.getElementById("rep-cost").value) || 0;
+      const price = Number(document.getElementById("rep-price").value) || 0;
+      const profit = price - cost;
+      const pct = price > 0 ? Math.round((profit / price) * 100) : 0;
+      document.getElementById("rep-profit-display").textContent = `${fmt(profit)} (${pct}% del total)`;
+      handlePayStatusChange();
+    }
+
+    function handlePayStatusChange() {
+      const status = document.getElementById("rep-pay-status").value;
+      const price = Number(document.getElementById("rep-price").value) || 0;
+      const paidInput = document.getElementById("rep-paid");
+      if (status === "Pagado") paidInput.value = price;
+      if (status === "Pendiente") paidInput.value = 0;
+    }
+
+    // ==========================================
+    // NAVEGACIÓN DE PESTAÑAS
+    // ==========================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + tabName));
+    }
+
+    function setRepairFilter(filter, el) {
+      currentRepairFilter = filter;
+      document.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+      el.classList.add("active");
+      renderRepairs();
+    }
+
+    // ==========================================
+    // CRUD REPARACIONES
+    // ==========================================
+    function openRepairModal(id = null) {
+      const catSel = document.getElementById("rep-category");
+      catSel.innerHTML = state.rules.map((r) => `<option value="${r.id}">${r.name}</option>`).join("");
+
+      if (id && state.repairs[id]) {
+        const r = state.repairs[id];
+        document.getElementById("repair-modal-title").textContent = "Editar Reparación";
+        document.getElementById("rep-id").value = id;
+        document.getElementById("rep-client").value = r.client || "";
+        document.getElementById("rep-phone").value = r.phone || "";
+        document.getElementById("rep-device").value = r.device || "";
+        document.getElementById("rep-category").value = r.category || "modulo";
+        document.getElementById("rep-work").value = r.work || "";
+        document.getElementById("rep-cost").value = r.cost || 0;
+        document.getElementById("rep-price").value = r.price || 0;
+        document.getElementById("rep-status").value = r.status || "En taller";
+        document.getElementById("rep-pay-status").value = r.payStatus || "Pendiente";
+        document.getElementById("rep-paid").value = r.paid || 0;
+        document.getElementById("rep-sim-tray").value = r.simTray || "Con bandeja SIM";
+        document.getElementById("rep-in-time").value = r.inTime || "";
+        document.getElementById("rep-out-time").value = r.outTime || "";
+        document.getElementById("rep-power").value = r.power || "Ingresó prendido";
+        document.getElementById("rep-unlock").value = r.unlock || "";
+        document.getElementById("rep-warranty").value = r.warranty ?? state.settings.warrantyDays;
+        document.getElementById("rep-notes").value = r.notes || "";
+      } else {
+        document.getElementById("repair-modal-title").textContent = "Nueva Reparación";
+        document.getElementById("rep-id").value = "";
+        document.getElementById("rep-client").value = "";
+        document.getElementById("rep-phone").value = "";
+        document.getElementById("rep-device").value = "";
+        document.getElementById("rep-category").value = "modulo";
+        document.getElementById("rep-work").value = "";
+        document.getElementById("rep-cost").value = 0;
+        document.getElementById("rep-price").value = 40000;
+        document.getElementById("rep-status").value = "En taller";
+        document.getElementById("rep-pay-status").value = "Pendiente";
+        document.getElementById("rep-paid").value = 0;
+        document.getElementById("rep-sim-tray").value = "Con bandeja SIM";
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById("rep-in-time").value = now.toISOString().slice(0, 16);
+        document.getElementById("rep-out-time").value = "";
+        document.getElementById("rep-power").value = "Ingresó prendido";
+        document.getElementById("rep-unlock").value = "";
+        document.getElementById("rep-warranty").value = state.settings.warrantyDays || 30;
+        document.getElementById("rep-notes").value = "";
+      }
+      updateRepairProfitPreview();
+      document.getElementById("repair-modal").classList.add("open");
+    }
+
+    async function saveRepair() {
+      const client = document.getElementById("rep-client").value.trim();
+      const device = document.getElementById("rep-device").value.trim();
+      if (!client || !device) {
+        alert("Completá al menos el nombre del cliente y el modelo del teléfono.");
+        return;
+      }
+      const id = document.getElementById("rep-id").value || uid();
+      const catId = document.getElementById("rep-category").value;
+      const catObj = state.rules.find((r) => r.id === catId);
+      const workText = document.getElementById("rep-work").value.trim() || (catObj ? catObj.name : "Reparación");
+
+      const price = Number(document.getElementById("rep-price").value) || 0;
+      let paid = Number(document.getElementById("rep-paid").value) || 0;
+      const payStatus = document.getElementById("rep-pay-status").value;
+      if (payStatus === "Pagado") paid = price;
+
+      const obj = {
+        id,
+        orderNum: state.repairs[id]?.orderNum || String(Object.keys(state.repairs).length + 101),
+        client,
+        phone: document.getElementById("rep-phone").value.trim(),
+        device,
+        category: catId,
+        work: workText,
+        cost: Number(document.getElementById("rep-cost").value) || 0,
+        price,
+        status: document.getElementById("rep-status").value,
+        payStatus,
+        paid,
+        simTray: document.getElementById("rep-sim-tray").value,
+        inTime: document.getElementById("rep-in-time").value,
+        outTime: document.getElementById("rep-out-time").value.trim(),
+        power: document.getElementById("rep-power").value,
+        unlock: document.getElementById("rep-unlock").value.trim(),
+        warranty: Number(document.getElementById("rep-warranty").value) || 30,
+        notes: document.getElementById("rep-notes").value.trim(),
+        updatedAt: Date.now()
+      };
+
+      state.repairs[id] = obj;
+      closeModal("repair-modal");
+      renderAll();
+      await saveNode(`repairs/${id}`, obj);
+    }
+
+    async function quickStatus(id, newStatus) {
+      if (!state.repairs[id]) return;
+      state.repairs[id].status = newStatus;
+      if (newStatus === "Entregado" && state.repairs[id].payStatus !== "Pagado") {
+        if (confirm("¿El cliente ya pagó el total al retirar?")) {
+          state.repairs[id].payStatus = "Pagado";
+          state.repairs[id].paid = state.repairs[id].price;
+        }
+      }
+      renderAll();
+      await saveNode(`repairs/${id}`, state.repairs[id]);
+    }
+
+    async function deleteRepair(id) {
+      if (!confirm("¿Eliminar esta reparación?")) return;
+      delete state.repairs[id];
+      renderAll();
+      await saveNode("repairs", state.repairs);
+    }
+
+    // ==========================================
+    // COMPROBANTE / FACTURA PARA FOTO
+    // ==========================================
+    function openReceipt(id) {
+      const r = state.repairs[id];
+      if (!r) return;
+      const balance = Math.max(0, (Number(r.price) || 0) - (Number(r.paid) || 0));
+      const inFormatted = r.inTime ? r.inTime.replace("T", " ") + " hs" : "Registrado";
+      const warrantyMsg = (state.settings.warrantyText || DEFAULT_SETTINGS.warrantyText).replace("{DIAS}", r.warranty || 30);
+
+      document.getElementById("receipt-content").innerHTML = `
+        <div class="rcp-head">
+          <div class="rcp-brand">${state.settings.brand || "ONTECH"}</div>
+          <div class="rcp-sub">${state.settings.subtitle || ""}</div>
+          ${state.settings.address ? `<div class="rcp-sub">${state.settings.address}</div>` : ""}
+          <div class="rcp-order">ORDEN #${r.orderNum || "001"} • ${r.status.toUpperCase()}</div>
+        </div>
+        <div class="rcp-row"><span>Cliente:</span><span>${r.client}</span></div>
+        ${r.phone ? `<div class="rcp-row"><span>Teléfono:</span><span>${r.phone}</span></div>` : ""}
+        <div class="rcp-row"><span>Equipo:</span><span>${r.device}</span></div>
+        <div class="rcp-row"><span>Ingreso:</span><span>${inFormatted}</span></div>
+        ${r.outTime ? `<div class="rcp-row"><span>Salida estimada:</span><span>${r.outTime}</span></div>` : ""}
+        <div class="rcp-box">
+          <div style="font-weight:800; margin-bottom:4px; color:#0f3d7a;">Detalle del Servicio:</div>
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">${r.work}</div>
+          <div style="color:#475569; font-size:12px;">• ${r.simTray}</div>
+          <div style="color:#475569; font-size:12px;">• ${r.power}</div>
+          ${r.notes ? `<div style="color:#475569; font-size:12px;">• Obs: ${r.notes}</div>` : ""}
+        </div>
+        <div class="rcp-total">
+          <div class="rcp-row"><span>Total del trabajo:</span><span>${fmt(r.price)}</span></div>
+          <div class="rcp-row"><span>Abonado / Seña:</span><span>${fmt(r.paid)}</span></div>
+          <div class="rcp-row rcp-big"><span>${balance > 0 ? "Saldo a pagar:" : "Estado:"}</span><span>${balance > 0 ? fmt(balance) : "PAGADO"}</span></div>
+        </div>
+        ${state.settings.alias ? `<div style="text-align:center; font-size:11.5px; margin-top:8px; background:#f1f5f9; padding:5px; border-radius:6px;">Alias p/ transferencia: <strong>${state.settings.alias}</strong></div>` : ""}
+        <div class="rcp-warranty">${warrantyMsg}</div>
+      `;
+
+      const cleanPhone = (r.phone || "").replace(/\D/g, "");
+      const waText = encodeURIComponent(
+        `Hola ${r.client}, te comparto el comprobante de *${state.settings.brand || "ONTECH"}* (Orden #${r.orderNum}):\n` +
+        `📱 Equipo: *${r.device}*\n` +
+        `🔧 Trabajo: ${r.work}\n` +
+        `📌 Estado: *${r.status}*\n` +
+        `💳 Total: ${fmt(r.price)} | Abonado: ${fmt(r.paid)} | *Saldo: ${fmt(balance)}*`
+      );
+      document.getElementById("rcp-wa-btn").onclick = () => {
+        const url = cleanPhone ? `https://wa.me/549${cleanPhone.replace(/^549/, "")}?text=${waText}` : `https://wa.me/?text=${waText}`;
+        window.open(url, "_blank");
+      };
+
+      document.getElementById("receipt-modal").classList.add("open");
+    }
+
+    // ==========================================
+    // VENTAS RÁPIDAS
+    // ==========================================
+    function openSaleModal(id = null) {
+      if (id && state.sales[id]) {
+        const s = state.sales[id];
+        document.getElementById("sale-modal-title").textContent = "Editar Venta";
+        document.getElementById("sale-id").value = id;
+        document.getElementById("sale-item").value = s.item || "";
+        document.getElementById("sale-client").value = s.client || "";
+        document.getElementById("sale-phone").value = s.phone || "";
+        document.getElementById("sale-cost").value = s.cost || 0;
+        document.getElementById("sale-price").value = s.price || 0;
+        document.getElementById("sale-status").value = s.status || "Pagado";
+        document.getElementById("sale-date").value = s.date || new Date().toISOString().slice(0, 10);
+      } else {
+        document.getElementById("sale-modal-title").textContent = "Registrar Venta Rápida";
+        document.getElementById("sale-id").value = "";
+        document.getElementById("sale-item").value = "";
+        document.getElementById("sale-client").value = "Consumidor Final";
+        document.getElementById("sale-phone").value = "";
+        document.getElementById("sale-cost").value = 0;
+        document.getElementById("sale-price").value = 0;
+        document.getElementById("sale-status").value = "Pagado";
+        document.getElementById("sale-date").value = new Date().toISOString().slice(0, 10);
+      }
+      updateSalePreview();
+      document.getElementById("sale-modal").classList.add("open");
+    }
+
+    function apply50PercentSale() {
+      const c = Number(document.getElementById("sale-cost").value) || 0;
+      document.getElementById("sale-price").value = roundThousand(c * 1.5);
+      updateSalePreview();
+    }
+
+    function updateSalePreview() {
+      const c = Number(document.getElementById("sale-cost").value) || 0;
+      const p = Number(document.getElementById("sale-price").value) || 0;
+      document.getElementById("sale-profit-display").textContent = fmt(p - c);
+    }
+
+    async function saveSale() {
+      const item = document.getElementById("sale-item").value.trim();
+      if (!item) { alert("Ingresá qué producto vendiste."); return; }
+      const id = document.getElementById("sale-id").value || uid();
+      const obj = {
+        id,
+        item,
+        client: document.getElementById("sale-client").value.trim() || "Consumidor Final",
+        phone: document.getElementById("sale-phone").value.trim(),
+        cost: Number(document.getElementById("sale-cost").value) || 0,
+        price: Number(document.getElementById("sale-price").value) || 0,
+        status: document.getElementById("sale-status").value,
+        date: document.getElementById("sale-date").value
+      };
+      state.sales[id] = obj;
+      closeModal("sale-modal");
+      renderAll();
+      await saveNode(`sales/${id}`, obj);
+    }
+
+    async function deleteSale(id) {
+      if (!confirm("¿Borrar esta venta?")) return;
+      delete state.sales[id];
+      renderAll();
+      await saveNode("sales", state.sales);
+    }
+
+    // ==========================================
+    // LISTA DE PRECIOS DE REFERENCIA
+    // ==========================================
+    function openPriceItemModal(id = null) {
+      if (id && state.pricelist[id]) {
+        const p = state.pricelist[id];
+        document.getElementById("priceitem-modal-title").textContent = "Editar Precio";
+        document.getElementById("pi-id").value = id;
+        document.getElementById("pi-model").value = p.model;
+        document.getElementById("pi-work").value = p.work;
+        document.getElementById("pi-cost").value = p.cost;
+        document.getElementById("pi-price").value = p.price;
+      } else {
+        document.getElementById("priceitem-modal-title").textContent = "Nuevo Precio de Referencia";
+        document.getElementById("pi-id").value = "";
+        document.getElementById("pi-model").value = "";
+        document.getElementById("pi-work").value = "";
+        document.getElementById("pi-cost").value = 0;
+        document.getElementById("pi-price").value = 0;
+      }
+      document.getElementById("priceitem-modal").classList.add("open");
+    }
+
+    async function savePriceItem() {
+      const model = document.getElementById("pi-model").value.trim();
+      const work = document.getElementById("pi-work").value.trim();
+      if (!model || !work) { alert("Completá modelo y trabajo."); return; }
+      const id = document.getElementById("pi-id").value || uid();
+      const obj = {
+        id,
+        model,
+        work,
+        cost: Number(document.getElementById("pi-cost").value) || 0,
+        price: Number(document.getElementById("pi-price").value) || 0
+      };
+      state.pricelist[id] = obj;
+      closeModal("priceitem-modal");
+      renderAll();
+      await saveNode(`pricelist/${id}`, obj);
+    }
+
+    async function deletePriceItem(id) {
+      if (!confirm("¿Eliminar de la lista de precios?")) return;
+      delete state.pricelist[id];
+      renderAll();
+      await saveNode("pricelist", state.pricelist);
+    }
+
+    function usePriceForRepair(id) {
+      const p = state.pricelist[id];
+      if (!p) return;
+      openRepairModal();
+      document.getElementById("rep-device").value = p.model;
+      document.getElementById("rep-work").value = p.work;
+      document.getElementById("rep-cost").value = p.cost;
+      document.getElementById("rep-price").value = p.price;
+      updateRepairProfitPreview();
+    }
+
+    // ==========================================
+    // REPUESTOS MANUALES
+    // ==========================================
+    async function addManualPart() {
+      const text = prompt("¿Qué repuesto tenés que comprar? (Ej: Módulo Moto G32 negro)");
+      if (!text || !text.trim()) return;
+      const id = uid();
+      state.manualParts[id] = { id, text: text.trim() };
+      renderAll();
+      await saveNode(`manualParts/${id}`, state.manualParts[id]);
+    }
+
+    async function removeManualPart(id) {
+      delete state.manualParts[id];
+      renderAll();
+      await saveNode("manualParts", state.manualParts);
+    }
+
+    // ==========================================
+    // REGLAS Y CONFIGURACIÓN
+    // ==========================================
+    async function saveRules() {
+      const rows = document.querySelectorAll("#rules-tbody tr");
+      const updated = [];
+      rows.forEach((tr) => {
+        const id = tr.dataset.id;
+        const orig = state.rules.find((r) => r.id === id);
+        updated.push({
+          id,
+          name: orig.name,
+          baseMax: Number(tr.querySelector(".r-base").value) || 0,
+          floorPrice: Number(tr.querySelector(".r-floor").value) || 0,
+          extraMargin: Number(tr.querySelector(".r-margin").value) || 0
+        });
+      });
+      state.rules = updated;
+      await saveNode("rules", state.rules);
+      alert("¡Reglas de ganancia guardadas!");
+    }
+
+    async function saveSettings() {
+      state.settings = {
+        brand: document.getElementById("cfg-brand").value.trim() || "ONTECH",
+        subtitle: document.getElementById("cfg-subtitle").value.trim(),
+        whatsapp: document.getElementById("cfg-whatsapp").value.trim(),
+        address: document.getElementById("cfg-address").value.trim(),
+        alias: document.getElementById("cfg-alias").value.trim(),
+        warrantyDays: Number(document.getElementById("cfg-warranty-days").value) || 30,
+        pin: document.getElementById("cfg-pin").value.trim() || "2009",
+        warrantyText: document.getElementById("cfg-warranty-text").value.trim()
+      };
+      renderHeader();
+      await saveNode("settings", state.settings);
+      alert("¡Configuración guardada!");
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ONTECH_respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    // ==========================================
+    // RENDERIZADO GENERAL
+    // ==========================================
+    function renderHeader() {
+      document.getElementById("hdr-brand-name").textContent = state.settings.brand || "ONTECH";
+    }
+
+    function renderStats() {
+      const repairs = Object.values(state.repairs);
+      const sales = Object.values(state.sales);
+
+      let collected = 0;
+      let invested = 0;
+      let profit = 0;
+      let pending = 0;
+      let activeCount = 0;
+      let readyCount = 0;
+
+      repairs.forEach((r) => {
+        const price = Number(r.price) || 0;
+        const cost = Number(r.cost) || 0;
+        const paid = Number(r.paid) || 0;
+        collected += paid;
+        invested += cost;
+        if (r.payStatus === "Pagado" || r.status === "Entregado") {
+          profit += (price - cost);
+        }
+        if (price > paid) pending += (price - paid);
+        if (r.status !== "Entregado") activeCount++;
+        if (r.status === "Listo para entregar") readyCount++;
+      });
+
+      sales.forEach((s) => {
+        const price = Number(s.price) || 0;
+        const cost = Number(s.cost) || 0;
+        invested += cost;
+        if (s.status === "Pagado") {
+          collected += price;
+          profit += (price - cost);
+        } else {
+          pending += price;
+        }
+      });
+
+      const missingParts = repairs.filter((r) => r.status === "Falta repuesto").length + Object.keys(state.manualParts).length;
+
+      document.getElementById("stat-profit").textContent = fmt(profit);
+      document.getElementById("stat-collected").textContent = fmt(collected);
+      document.getElementById("stat-invested").textContent = `Invertido en repuestos: ${fmt(invested)}`;
+      document.getElementById("stat-pending").textContent = fmt(pending);
+      document.getElementById("stat-ready-count").textContent = `${readyCount} listos para entregar`;
+      document.getElementById("stat-active").textContent = activeCount;
+      document.getElementById("stat-parts-count").textContent = `${missingParts} repuestos por comprar`;
+
+      document.getElementById("badge-repairs").textContent = activeCount;
+      document.getElementById("badge-parts").textContent = missingParts;
+      document.getElementById("badge-sales").textContent = sales.length;
+    }
+
+    function renderRepairs() {
+      const q = document.getElementById("search-repairs").value.toLowerCase().trim();
+      const list = Object.values(state.repairs)
+        .filter((r) => {
+          if (currentRepairFilter === "activos" && r.status === "Entregado") return false;
+          if (currentRepairFilter !== "activos" && currentRepairFilter !== "todos" && r.status !== currentRepairFilter) return false;
+          if (!q) return true;
+          return (
+            (r.client || "").toLowerCase().includes(q) ||
+            (r.phone || "").toLowerCase().includes(q) ||
+            (r.device || "").toLowerCase().includes(q) ||
+            (r.work || "").toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      const container = document.getElementById("repairs-list");
+      if (!list.length) {
+        container.innerHTML = `<div class="panel" style="grid-column:1/-1; text-align:center; color:var(--muted);">No hay reparaciones en esta vista. Tocá <strong>"+ Nueva Reparación"</strong> para cargar una.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((r) => {
+        const balance = Math.max(0, (Number(r.price) || 0) - (Number(r.paid) || 0));
+        const netProfit = (Number(r.price) || 0) - (Number(r.cost) || 0);
+        const statusClass =
+          r.status === "Listo para entregar" ? "status-listo" :
+          r.status === "Falta repuesto" ? "status-repuesto" :
+          r.status === "Entregado" ? "status-entregado" : "status-taller";
+        const badgeClass =
+          r.status === "Listo para entregar" ? "badge-listo" :
+          r.status === "Falta repuesto" ? "badge-repuesto" :
+          r.status === "Entregado" ? "badge-entregado" : "badge-taller";
+        const payBadgeClass =
+          r.payStatus === "Pagado" ? "badge-pagado" :
+          r.payStatus === "Señado" ? "badge-senado" : "badge-pendiente";
+
+        const cleanPhone = (r.phone || "").replace(/\D/g, "");
+        const waMsg = encodeURIComponent(
+          `Hola ${r.client}, soy de *${state.settings.brand || "ONTECH"}*. Tu *${r.device}* (${r.work}) ya está listo para retirar. ${balance > 0 ? `El saldo pendiente es de ${fmt(balance)}.` : "Ya se encuentra abonado."}`
+        );
+
+        return `
+          <div class="repair-card ${statusClass}">
+            <div>
+              <div class="card-top">
+                <div>
+                  <div class="device-title">${r.device}</div>
+                  <span class="work-tag">${r.work}</span>
+                </div>
+                <span class="badge ${badgeClass}">${r.status}</span>
+              </div>
+
+              <div class="client-row" style="margin-top:10px;">
+                <div>
+                  <strong>${r.client}</strong>
+                  <div style="font-size:12px; color:var(--muted);">${r.phone || "Sin teléfono"}</div>
+                </div>
+                <span class="badge ${payBadgeClass}">${r.payStatus}${r.payStatus === "Señado" ? ` (${fmt(r.paid)})` : ""}</span>
+              </div>
+
+              <div class="meta-tags" style="margin-top:10px;">
+                <span class="meta-chip">${r.simTray}</span>
+                ${r.outTime ? `<span class="meta-chip">Salida: ${r.outTime}</span>` : ""}
+                ${r.unlock ? `<span class="meta-chip">Clave: ${r.unlock}</span>` : ""}
+                ${r.notes ? `<span class="meta-chip">${r.notes}</span>` : ""}
+              </div>
+            </div>
+
+            <div>
+              <div class="money-box">
+                <div class="money-item"><span>Repuesto</span><strong>${fmt(r.cost)}</strong></div>
+                <div class="money-item"><span>Total / Saldo</span><strong>${fmt(r.price)} ${balance > 0 ? `<small style="color:var(--danger); display:block;">Debe ${fmt(balance)}</small>` : ""}</strong></div>
+                <div class="money-item"><span>Tu Ganancia</span><strong style="color:var(--success);">${fmt(netProfit)}</strong></div>
+              </div>
+
+              <div class="card-actions" style="margin-top:10px;">
+                <button class="btn btn-primary btn-sm" onclick="openReceipt('${r.id}')">Comprobante Foto</button>
+                <button class="btn btn-ghost btn-sm" onclick="openRepairModal('${r.id}')">Editar</button>
+                ${r.status !== "Listo para entregar" && r.status !== "Entregado" ? `<button class="btn btn-success btn-sm" onclick="quickStatus('${r.id}', 'Listo para entregar')">Marcar Listo</button>` : ""}
+                ${r.status === "Listo para entregar" ? `<button class="btn btn-warning btn-sm" onclick="quickStatus('${r.id}', 'Entregado')">Entregar</button>` : ""}
+                ${cleanPhone ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none; color:var(--success);" target="_blank" href="https://wa.me/549${cleanPhone.replace(/^549/, "")}?text=${waMsg}">WhatsApp</a>` : ""}
+                <button class="btn btn-danger btn-sm" onclick="deleteRepair('${r.id}')">Borrar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderParts() {
+      const fromRepairs = Object.values(state.repairs).filter((r) => r.status === "Falta repuesto");
+      const manual = Object.values(state.manualParts);
+      const container = document.getElementById("parts-list");
+
+      if (!fromRepairs.length && !manual.length) {
+        container.innerHTML = `<p style="color:var(--muted); font-size:14px;">No tenés repuestos pendientes de compra.</p>`;
+        return;
+      }
+
+      let html = `<div style="display:flex; flex-direction:column; gap:8px;">`;
+      fromRepairs.forEach((r) => {
+        html += `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--warning-bg); border-radius:10px; gap:10px; flex-wrap:wrap;">
+            <div>
+              <strong>${r.device} — ${r.work}</strong>
+              <div style="font-size:12px; color:#78350f;">Cliente: ${r.client} • Costo estimado: ${fmt(r.cost)}</div>
+            </div>
+            <button class="btn btn-success btn-sm" onclick="quickStatus('${r.id}', 'En taller')">Ya lo compré (Pasar a Taller)</button>
+          </div>
+        `;
+      });
+      manual.forEach((m) => {
+        html += `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px;">
+            <strong>${m.text}</strong>
+            <button class="btn btn-success btn-sm" onclick="removeManualPart('${m.id}')">Comprado ✓</button>
+          </div>
+        `;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function renderSales() {
+      const list = Object.values(state.sales).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const tbody = document.getElementById("sales-tbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted);">Aún no cargaste ventas rápidas.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((s) => `
+        <tr>
+          <td>${s.date || "-"}</td>
+          <td><strong>${s.item}</strong></td>
+          <td>${s.client}</td>
+          <td>${fmt(s.cost)}</td>
+          <td><strong>${fmt(s.price)}</strong></td>
+          <td style="color:var(--success); font-weight:700;">${fmt((s.price || 0) - (s.cost || 0))}</td>
+          <td><span class="badge ${s.status === "Pagado" ? "badge-pagado" : "badge-pendiente"}">${s.status}</span></td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="openSaleModal('${s.id}')">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSale('${s.id}')">X</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderPriceList() {
+      const q = document.getElementById("search-prices").value.toLowerCase().trim();
+      const list = Object.values(state.pricelist).filter((p) =>
+        !q || p.model.toLowerCase().includes(q) || p.work.toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById("pricelist-tbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">Agregá modelos frecuentes para cotizar rápido.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((p) => `
+        <tr>
+          <td><strong>${p.model}</strong></td>
+          <td>${p.work}</td>
+          <td>${fmt(p.cost)}</td>
+          <td><strong>${fmt(p.price)}</strong></td>
+          <td style="color:var(--success); font-weight:700;">${fmt((p.price || 0) - (p.cost || 0))}</td>
+          <td>
+            <button class="btn btn-primary btn-sm" onclick="usePriceForRepair('${p.id}')">+ Reparar</button>
+            <button class="btn btn-ghost btn-sm" onclick="openPriceItemModal('${p.id}')">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deletePriceItem('${p.id}')">X</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderRules() {
+      const tbody = document.getElementById("rules-tbody");
+      tbody.innerHTML = state.rules
+        .filter((r) => r.id !== "otro")
+        .map((r) => `
+          <tr data-id="${r.id}">
+            <td><strong>${r.name}</strong></td>
+            <td><input type="number" class="r-base" value="${r.baseMax}" style="width:120px;" /></td>
+            <td><input type="number" class="r-floor" value="${r.floorPrice}" style="width:120px;" /></td>
+            <td><input type="number" class="r-margin" value="${r.extraMargin}" style="width:120px;" /></td>
+          </tr>
+        `).join("");
+    }
+
+    function renderSettings() {
+      document.getElementById("cfg-brand").value = state.settings.brand || "ONTECH";
+      document.getElementById("cfg-subtitle").value = state.settings.subtitle || "";
+      document.getElementById("cfg-whatsapp").value = state.settings.whatsapp || "";
+      document.getElementById("cfg-address").value = state.settings.address || "";
+      document.getElementById("cfg-alias").value = state.settings.alias || "";
+      document.getElementById("cfg-warranty-days").value = state.settings.warrantyDays || 30;
+      document.getElementById("cfg-pin").value = state.settings.pin || "2009";
+      document.getElementById("cfg-warranty-text").value = state.settings.warrantyText || DEFAULT_SETTINGS.warrantyText;
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderStats();
+      renderRepairs();
+      renderParts();
+      renderSales();
+      renderPriceList();
+      renderRules();
+      renderSettings();
+    }
+
+    // INICIO
+    if (sessionStorage.getItem("ontech_unlocked") === "1") {
+      document.getElementById("pin-screen").style.display = "none";
+    }
+    loadFromCloud();
+  </script>
+</body>
+</html>
